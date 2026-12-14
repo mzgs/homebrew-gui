@@ -45,9 +45,17 @@ typedef struct {
 } app_deferred_keybinding;
 
 typedef struct {
-    /* Template example fields — replace with your own app settings. */
+    /* Template example fields kept for settings compatibility. */
     char example_string[128];
     double example_number;
+
+    /* Persisted Homebrew preferences. */
+    struct {
+        char executable[512];
+        bool auto_update;
+        bool greedy_casks;
+        bool open_console_on_run;
+    } brew;
 
     /* Persisted appearance preferences. */
     struct {

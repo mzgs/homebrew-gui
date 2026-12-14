@@ -28,6 +28,10 @@ void app_window_apply_metadata(void *native_window, const char *backend);
 void app_window_set_dark(void *native_window, const char *backend, bool dark);
 void app_platform_shutdown(void);
 
+/* Load a native app/bundle icon into straight RGBA8 pixels (pixel_size x pixel_size x 4).
+ * Returns false if the path is not an existing app bundle or unsupported on this OS. */
+bool app_load_file_icon_rgba(const char *path, int pixel_size, unsigned char *rgba_out);
+
 typedef struct {
     void *user;
     void (*on_moved)(void *user);

@@ -118,8 +118,19 @@ if(APPLE)
     target_link_libraries(app_chrome PRIVATE "-framework Cocoa")
 endif()
 
+add_library(app_brew STATIC
+    src/brew/brew_parse.c
+    src/brew/brew_runner.c)
+target_include_directories(app_brew PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/brew")
+target_link_libraries(app_brew PUBLIC app_log PRIVATE app_common yyjson Threads::Threads)
+
+add_library(app_ui STATIC
+    src/ui/brew_ui.c)
+target_include_directories(app_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/ui")
+target_link_libraries(app_ui PUBLIC app_chrome app_brew PRIVATE app_common)
+
 add_executable(homebrew-gui MACOSX_BUNDLE main.c)
-target_link_libraries(homebrew-gui PRIVATE app_chrome app_common)
+target_link_libraries(homebrew-gui PRIVATE app_ui app_chrome app_common)
 cui_app_target(homebrew-gui)
 install(TARGETS homebrew-gui
     BUNDLE DESTINATION . COMPONENT app
@@ -213,6 +224,14 @@ if(BUILD_TESTING)
     add_executable(actions_tests tests/actions_tests.c)
     target_link_libraries(actions_tests PRIVATE app_chrome app_common)
     add_test(NAME actions_tests COMMAND actions_tests)
+
+    add_executable(brew_tests tests/brew_tests.c)
+    target_link_libraries(brew_tests PRIVATE app_brew app_common)
+    add_test(NAME brew_tests COMMAND brew_tests)
+
+    add_executable(ui_tests tests/ui_tests.c)
+    target_link_libraries(ui_tests PRIVATE app_ui app_chrome app_common)
+    add_test(NAME ui_tests COMMAND ui_tests)
 
     add_test(NAME window_smoke COMMAND ${CMAKE_COMMAND} -E env
         "CUI_SCREENSHOT=${CMAKE_CURRENT_BINARY_DIR}/window-smoke.png"

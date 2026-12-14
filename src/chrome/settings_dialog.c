@@ -15,24 +15,33 @@ static void setting_row_begin(cui_ctx *ui, const char *label, bool compact, bool
 static bool draw_general_section(app_chrome *chrome, cui_ctx *ui, bool compact) {
     bool changed = false;
 
-    setting_row_begin(ui, "Example string", compact, false);
-    int flags = cui_input(ui, "example-string", chrome->settings.example_string,
-                          sizeof chrome->settings.example_string, .width = CUI_FILL);
+    setting_row_begin(ui, "Brew executable", compact, false);
+    int flags = cui_input(ui, "brew-executable", chrome->settings.brew.executable,
+                          sizeof chrome->settings.brew.executable,
+                          .placeholder = "Auto-detect (e.g. /opt/homebrew/bin/brew)",
+                          .clearable = true,
+                          .width = CUI_FILL);
     if (flags & CUI_CHANGED) chrome->settings_dirty = true;
     if (chrome->settings_dirty && (flags & (CUI_SUBMITTED | CUI_BLURRED))) changed = true;
     cui_box_end(ui);
 
-    setting_row_begin(ui, "Example number (0–100)", compact, false);
-    double previous = chrome->settings.example_number;
-    if (cui_number(ui, "example-number", &chrome->settings.example_number,
-                   EXAMPLE_NUMBER_MIN, EXAMPLE_NUMBER_MAX, .width = CUI_FILL)) {
-        if (isfinite(chrome->settings.example_number)) {
-            changed = true;
-        } else {
-            chrome->settings.example_number = previous;
-        }
+    if (cui_switch(ui, "Auto-update before commands",
+                   &chrome->settings.brew.auto_update,
+                   .description = "Allow Homebrew to auto-update metadata when installing or upgrading")) {
+        changed = true;
     }
-    cui_box_end(ui);
+
+    if (cui_switch(ui, "Include auto-updating casks",
+                   &chrome->settings.brew.greedy_casks,
+                   .description = "Report auto-updating apps in Outdated (--greedy)")) {
+        changed = true;
+    }
+
+    if (cui_switch(ui, "Open console on command start",
+                   &chrome->settings.brew.open_console_on_run,
+                   .description = "Show the live output console drawer whenever a brew command starts")) {
+        changed = true;
+    }
 
     cui_separator(ui);
 

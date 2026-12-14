@@ -364,3 +364,10 @@ bool app_updater_install_release(const char *repo, const char *tag,
     win32_set_err(err, err_cap, "In-place update is not supported on Windows.");
     return false;
 }
+
+bool app_load_file_icon_rgba(const char *path, int pixel_size, unsigned char *rgba_out) {
+    (void)path;
+    (void)pixel_size;
+    (void)rgba_out;
+    return false;
+}

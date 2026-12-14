@@ -444,6 +444,31 @@ static bool load_settings(app_settings *settings, const char *override, bool sta
         applied = true;
     }
 
+    yyjson_val *brew = yyjson_obj_get(root, "brew");
+    if (yyjson_is_obj(brew)) {
+        size_t blen = 0;
+        const char *exe = json_cstr(yyjson_obj_get(brew, "executable"), &blen);
+        if (exe && blen < sizeof loaded.brew.executable) {
+            memcpy(loaded.brew.executable, exe, blen + 1);
+            applied = true;
+        }
+        yyjson_val *auto_update = yyjson_obj_get(brew, "auto_update");
+        if (yyjson_is_bool(auto_update)) {
+            loaded.brew.auto_update = yyjson_get_bool(auto_update);
+            applied = true;
+        }
+        yyjson_val *greedy_casks = yyjson_obj_get(brew, "greedy_casks");
+        if (yyjson_is_bool(greedy_casks)) {
+            loaded.brew.greedy_casks = yyjson_get_bool(greedy_casks);
+            applied = true;
+        }
+        yyjson_val *open_console = yyjson_obj_get(brew, "open_console_on_run");
+        if (yyjson_is_bool(open_console)) {
+            loaded.brew.open_console_on_run = yyjson_get_bool(open_console);
+            applied = true;
+        }
+    }
+
     yyjson_val *appearance = yyjson_obj_get(root, "appearance");
     if (yyjson_is_obj(appearance)) {
         if (parse_theme_mode(yyjson_obj_get(appearance, "theme"), &loaded.appearance.theme_mode)) {
@@ -569,6 +594,14 @@ bool app_settings_save(const app_settings *settings, const char *override) {
     bool ok = root &&
         yyjson_mut_obj_add_str(doc, root, "example_string", settings->example_string) &&
         yyjson_mut_obj_add_real(doc, root, "example_number", settings->example_number);
+
+    yyjson_mut_val *brew = ok ? yyjson_mut_obj(doc) : NULL;
+    ok = ok && brew &&
+        yyjson_mut_obj_add_str(doc, brew, "executable", settings->brew.executable) &&
+        yyjson_mut_obj_add_bool(doc, brew, "auto_update", settings->brew.auto_update) &&
+        yyjson_mut_obj_add_bool(doc, brew, "greedy_casks", settings->brew.greedy_casks) &&
+        yyjson_mut_obj_add_bool(doc, brew, "open_console_on_run", settings->brew.open_console_on_run) &&
+        yyjson_mut_obj_add_val(doc, root, "brew", brew);
 
     const char *theme_name = (settings->appearance.theme_mode >= 0 &&
                               settings->appearance.theme_mode < APP_THEME_COUNT)

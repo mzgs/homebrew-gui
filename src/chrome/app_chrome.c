@@ -26,6 +26,12 @@ const char *const chrome_section_icons[SETTINGS_SECTION_COUNT] = {
 static const app_settings k_default_settings = {
     .example_string = "Example",
     .example_number = 42,
+    .brew = {
+        .executable = "",
+        .auto_update = false,
+        .greedy_casks = false,
+        .open_console_on_run = true,
+    },
     .appearance = {
         .theme_mode = APP_THEME_SYSTEM,
         .accent = CUI_ACCENT_NEUTRAL,
@@ -36,8 +42,8 @@ static const app_settings k_default_settings = {
         .has_pos = false,
         .x = 0,
         .y = 0,
-        .width = 900,
-        .height = 600,
+        .width = 1200,
+        .height = 760,
         .fullscreen = false,
     },
     .updates = {

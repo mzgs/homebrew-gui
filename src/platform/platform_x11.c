@@ -645,3 +645,10 @@ bool app_updater_install_release(const char *repo, const char *tag,
     linux_remove_tree(tmp_dir);
     return ok;
 }
+
+bool app_load_file_icon_rgba(const char *path, int pixel_size, unsigned char *rgba_out) {
+    (void)path;
+    (void)pixel_size;
+    (void)rgba_out;
+    return false;
+}

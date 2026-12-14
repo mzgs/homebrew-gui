@@ -631,3 +631,78 @@ bool app_updater_install_release(const char *repo, const char *tag,
         return ok;
     }
 }
+
+bool app_load_file_icon_rgba(const char *path, int pixel_size, unsigned char *rgba_out) {
+    if (!path || !path[0] || pixel_size <= 0 || pixel_size > 512 || !rgba_out) return false;
+    @autoreleasepool {
+        NSString *raw = [NSString stringWithUTF8String:path];
+        if (!raw.length) return false;
+        NSString *resolved = [raw stringByExpandingTildeInPath];
+        NSFileManager *fm = [NSFileManager defaultManager];
+
+        if (![fm fileExistsAtPath:resolved]) {
+            /* Fallback to ~/Applications/<AppName.app> for custom appdir installs. */
+            NSString *base = resolved.lastPathComponent;
+            if (base.length) {
+                NSString *userApp = [[@"~/Applications" stringByExpandingTildeInPath]
+                    stringByAppendingPathComponent:base];
+                if ([fm fileExistsAtPath:userApp]) {
+                    resolved = userApp;
+                } else {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+        }
+
+        NSString *ext = resolved.pathExtension.lowercaseString;
+        if (![ext isEqualToString:@"app"] && ![ext isEqualToString:@"prefpane"]) {
+            return false;
+        }
+
+        NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFile:resolved];
+        if (!icon) return false;
+        [icon setSize:NSMakeSize((CGFloat)pixel_size, (CGFloat)pixel_size)];
+
+        NSRect proposed = NSMakeRect(0, 0, (CGFloat)pixel_size, (CGFloat)pixel_size);
+        CGImageRef cg = [icon CGImageForProposedRect:&proposed context:nil hints:nil];
+        if (!cg) return false;
+
+        memset(rgba_out, 0, (size_t)pixel_size * (size_t)pixel_size * 4u);
+        CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        if (!cs) cs = CGColorSpaceCreateDeviceRGB();
+        if (!cs) return false;
+
+        CGContextRef ctx = CGBitmapContextCreate(
+            rgba_out,
+            (size_t)pixel_size,
+            (size_t)pixel_size,
+            8,
+            (size_t)pixel_size * 4u,
+            cs,
+            (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+        CGColorSpaceRelease(cs);
+        if (!ctx) return false;
+
+        CGContextSetInterpolationQuality(ctx, kCGInterpolationHigh);
+        CGContextDrawImage(ctx, CGRectMake(0, 0, (CGFloat)pixel_size, (CGFloat)pixel_size), cg);
+        CGContextRelease(ctx);
+
+        /* Convert premultiplied RGBA8 to straight RGBA8 expected by CUI_TEXTURE_RGBA8. */
+        size_t total = (size_t)pixel_size * (size_t)pixel_size;
+        for (size_t i = 0; i < total; ++i) {
+            unsigned char *p = rgba_out + i * 4u;
+            unsigned char a = p[3];
+            if (a > 0 && a < 255) {
+                unsigned int r = ((unsigned int)p[0] * 255u + (unsigned int)a / 2u) / (unsigned int)a;
+                unsigned int g = ((unsigned int)p[1] * 255u + (unsigned int)a / 2u) / (unsigned int)a;
+                unsigned int b = ((unsigned int)p[2] * 255u + (unsigned int)a / 2u) / (unsigned int)a;
+                p[0] = (unsigned char)(r > 255u ? 255u : r);
+                p[1] = (unsigned char)(g > 255u ? 255u : g);
+                p[2] = (unsigned char)(b > 255u ? 255u : b);
+            }
+        }
+        return true;
+    }
+}
